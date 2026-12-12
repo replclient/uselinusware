@@ -5,8 +5,8 @@ if [ ! -t 1 ]; then echo 'Run this in an interactive terminal.' >&2; exit 1; fi
 tmp=$(mktemp -d) || exit 1
 cleanup() { printf '\033_Ga=d,d=a,q=2\033\\\033[0m\033[?7h\033[?25h\033[?1049l'; rm -rf "$tmp"; }
 trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM HUP
+trap '[ -z "${animation_pid:-}" ] || kill "$animation_pid" 2>/dev/null; exit 130' INT
+trap '[ -z "${animation_pid:-}" ] || kill "$animation_pid" 2>/dev/null; exit 143' TERM HUP
 if [ -n "${KITTY_WINDOW_ID:-}" ]; then
   curl -fsSL "$base/kitty.txt" -o "$tmp/frames"
   mode=kitty
@@ -41,24 +41,37 @@ function clip(line,start,width,  j,k,ch,seq,col,out) {
  }
  return out esc "[0m"
 }
+function link(row,url,  text,x) {
+ text=substr(url,1,cols); x=int((cols-length(text))/2)+1
+ printf "%s[%d;%dH%s]8;;%s%s\\%s%s]8;;%s\\",esc,row,x,esc,url,esc,text,esc,esc
+}
 END {
  if(mode=="kitty") for(i=1;i<=n;i++)transmit(f[i],baseid*100+i)
  fflush()
  while(1) for(i=1;i<=n;i++) {
   size()
+  available=rows-2; if(available<0)available=0
   if(mode=="kitty") {
-   h=rows<22?rows:22; w=int(h*45/22); if(w>cols){w=cols;h=int(w*22/45);if(h<1)h=1}
-   x=int((cols-w)/2)+1;y=int((rows-h)/2)+1
-   printf "%s[%d;%dH%s_Ga=p,i=%d,p=1,c=%d,r=%d,C=1,q=2%s\\",esc,y,x,esc,baseid*100+i,w,h,esc
-   if(prev)printf "%s_Ga=d,d=i,i=%d,p=1,q=2%s\\",esc,prev,esc
-   prev=baseid*100+i
+   h=available<22?available:22; w=int(h*45/22); if(w>cols){w=cols;h=int(w*22/45)}
+   x=int((cols-w)/2)+1;y=int((rows-h-((rows<2)?rows:2))/2)+1
+   if(h>0 && w>0) {
+    printf "%s[%d;%dH%s_Ga=p,i=%d,p=1,c=%d,r=%d,C=1,q=2%s\\",esc,y,x,esc,baseid*100+i,w,h,esc
+    if(prev)printf "%s_Ga=d,d=i,i=%d,p=1,q=2%s\\",esc,prev,esc
+    prev=baseid*100+i
+   } else if(prev) {printf "%s_Ga=d,d=i,i=%d,p=1,q=2%s\\",esc,prev,esc;prev=0}
+   linkrow=y+h
   } else {
    count=split(f[i],line,"\n"); height=34; width=70
-   shownh=(rows<height?rows:height); shownw=(cols<width?cols:width)
+   shownh=(available<height?available:height); shownw=(cols<width?cols:width)
    sy=int((height-shownh)/2); sx=int((width-shownw)/2)
-   y=int((rows-shownh)/2)+1;x=int((cols-shownw)/2)+1
+   y=int((rows-shownh-((rows<2)?rows:2))/2)+1;x=int((cols-shownw)/2)+1
    for(j=1;j<=shownh;j++)printf "%s[%d;%dH%s",esc,y+j-1,x,clip(line[sy+j],sx,shownw)
+   linkrow=y+shownh
   }
+  if(linkrow<=rows)link(linkrow,"https://linusware.org")
+  if(linkrow+1<=rows)link(linkrow+1,"https://discord.gg/qAtPj2my3e")
   fflush(); system("sleep 0.065")
  }
-}' "$tmp/frames"
+}' "$tmp/frames" &
+animation_pid=$!
+wait "$animation_pid"
