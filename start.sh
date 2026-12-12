@@ -3,7 +3,7 @@ set -eu
 base='https://replclient.github.io/uselinusware'
 if [ ! -t 1 ]; then echo 'Run this in an interactive terminal.' >&2; exit 1; fi
 tmp=$(mktemp -d) || exit 1
-cleanup() { printf '\033_Ga=d,d=a,q=2\033\\\033[0m\033[?7h\033[?25h\033[?1049l'; rm -rf "$tmp"; }
+cleanup() { [ -z "${input_pid:-}" ] || kill "$input_pid" 2>/dev/null || :; [ -z "${tty_settings:-}" ] || stty "$tty_settings" < /dev/tty 2>/dev/null || :; printf '\033_Ga=d,d=a,q=2\033\\\033[0m\033[?7h\033[?25h\033[?1049l'; rm -rf "$tmp"; }
 trap cleanup EXIT
 trap '[ -z "${animation_pid:-}" ] || kill "$animation_pid" 2>/dev/null; exit 130' INT
 trap '[ -z "${animation_pid:-}" ] || kill "$animation_pid" 2>/dev/null; exit 143' TERM HUP
@@ -14,6 +14,10 @@ else
   curl -fsSL "$base/frames.txt" -o "$tmp/frames"
   mode=ascii
 fi
+tty_settings=$(stty -g < /dev/tty)
+stty -echo -icanon min 1 time 0 < /dev/tty
+cat < /dev/tty > /dev/null &
+input_pid=$!
 printf '\033[?1049h\033[?25l\033[?7l\033[2J'
 awk -v mode="$mode" -v baseid="$$" '
 BEGIN { esc=sprintf("%c",27); n=1 }
