@@ -1,3 +1,92 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101714"><title>uselinusware — a little spin for your terminal</title><style>
-:root{font-family:system-ui,sans-serif;color:#eef5ef;background:#101714}*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:28px clamp(22px,5vw,64px) 60px}header{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.03em}header img{width:34px;height:34px}a{color:#8fdd78}.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:35px;min-height:70vh}.eyebrow{color:#8fdd78;font:600 .8rem ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}h1{font-size:clamp(3.6rem,8vw,7rem);letter-spacing:-.075em;line-height:.9;margin:22px 0}p{font-size:1.1rem;line-height:1.6;color:#b9c8bc;max-width:34rem}.preview{margin:0;background:#111415;border:1px solid #35443a;display:grid;place-items:center}.preview img{width:100%;height:auto;max-width:420px;image-rendering:auto}.preview figcaption{color:#92a497;font: .75rem ui-monospace,monospace;padding:0 0 18px}.commands{border-top:1px solid #35443a;padding-top:28px;display:grid;grid-template-columns:1fr 2fr;gap:30px}h2{font-size:1.4rem;margin:0} .line{margin-bottom:24px}.line label{display:block;color:#b9c8bc;font-size:.9rem;margin-bottom:8px}.code{display:flex;align-items:center;gap:10px;background:#202d24;border:1px solid #3b5041;padding:12px}code{font: .88rem ui-monospace,monospace;overflow:auto;white-space:nowrap;flex:1}button{background:#9ee783;border:0;color:#112016;font-weight:700;padding:10px 14px;cursor:pointer}button:focus-visible{outline:2px solid white;outline-offset:3px}.note{font-size:.9rem;margin:0}footer{border-top:1px solid #35443a;margin-top:48px;padding-top:20px;color:#93a499;font-size:.85rem}@media(max-width:720px){.hero,.commands{grid-template-columns:1fr}.hero{padding:65px 0 35px;min-height:0}.preview{max-width:480px}.commands{gap:20px}h1{font-size:clamp(3.4rem,14vw,5rem)}}@media(prefers-reduced-motion:reduce){.preview img{visibility:hidden}.preview{background:#111415 url('linusware.png') center/128px no-repeat}}
-</style></head><body><main><header><img src="linusware.png" alt=""> uselinusware</header><section class="hero"><div><span class="eyebrow">A tiny terminal toy</span><h1>Give it<br>a spin.</h1><p>A little piece of Linusware, spinning in your terminal. Kitty gets the image; other terminals get the ASCII treatment.</p></div><figure class="preview"><img src="spin.gif" alt="The Linusware gear spinning in three dimensions"><figcaption>THE GEAR, IN MOTION</figcaption></figure></section><section class="commands"><div><span class="eyebrow">Ready when you are</span><h2>Run it in your terminal.</h2><p class="note">Press Ctrl+C to stop. The animation runs until you quit.</p></div><div><div class="line"><label for="unix">macOS / Linux / Git Bash</label><div class="code"><code id="unix">curl -fsSL https://replclient.github.io/uselinusware/start.sh | sh</code><button data-copy="unix">Copy</button></div></div><div class="line"><label for="windows">Windows PowerShell</label><div class="code"><code id="windows">irm https://replclient.github.io/uselinusware/start.ps1 | iex</code><button data-copy="windows">Copy</button></div></div><p class="note">The scripts download animation frames from this site. Modern terminals with ANSI color support work best.</p></div></section><footer>uselinusware · made to spin</footer></main><script>document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1800)}catch(e){b.textContent='Select text';}}));</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>uselinusware</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; background: #f8faf8; color: #18221a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+    header { display: flex; align-items: center; gap: 12px; }
+    header img { width: 40px; height: 40px; object-fit: contain; }
+    h1 { font-size: 1.5rem; letter-spacing: -.03em; margin: 0; }
+    p { line-height: 1.55; }
+    .intro { color: #47554a; margin: 12px 0 28px; }
+    .preview { display: block; width: min(100%, 420px); height: auto; background: #111415; }
+    .animation { display: block; }
+    .still { display: none; }
+    h2 { font-size: 1.05rem; margin: 38px 0 12px; }
+    .command { padding: 16px 0; border-top: 1px solid #ccd5ce; }
+    .command:last-of-type { border-bottom: 1px solid #ccd5ce; }
+    .command-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .command-header h3 { font-size: .95rem; margin: 0; }
+    .command-header span { font-size: .85rem; color: #536257; font-weight: 400; }
+    code { display: block; overflow-wrap: anywhere; font: .88rem/1.6 ui-monospace, monospace; user-select: all; }
+    button { color: inherit; background: transparent; border: 1px solid #87988a; padding: 7px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
+    button:hover { background: #e6ece7; }
+    button:focus-visible, a:focus-visible { outline: 2px solid #16853d; outline-offset: 3px; }
+    .note { color: #536257; font-size: .9rem; margin: 18px 0 0; }
+    footer { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 40px; font-size: .9rem; }
+    a { color: #176c35; text-underline-offset: 3px; }
+    @media (prefers-color-scheme: dark) {
+      :root { background: #151a16; color: #edf2ed; }
+      .intro, .command-header span, .note { color: #b4c0b6; }
+      .command { border-color: #435046; }
+      button { border-color: #859689; }
+      button:hover { background: #29352b; }
+      a { color: #9ddd9e; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animation { display: none; }
+      .still { display: block; width: 128px; height: 128px; margin: 0 0 48px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><img src="linusware.png" width="128" height="128" alt=""><h1>uselinusware</h1></header>
+    <p class="intro">A spinning Linusware icon for your terminal.</p>
+    <img class="preview animation" src="spin.gif" width="420" height="340" alt="The Linusware icon spinning" fetchpriority="high">
+    <img class="still" src="linusware.png" width="128" height="128" alt="The Linusware icon">
+
+    <h2>Run it</h2>
+    <div class="command">
+      <div class="command-header"><h3>macOS, Linux, or Git Bash</h3><button type="button" data-copy="normal">Copy</button></div>
+      <code id="normal">curl -fsSL https://replclient.github.io/uselinusware/start.sh | sh</code>
+    </div>
+    <div class="command">
+      <div class="command-header"><h3>Icon only <span>· full size</span></h3><button type="button" data-copy="bare">Copy</button></div>
+      <code id="bare">curl -fsSL https://replclient.github.io/uselinusware/startb.sh | sh</code>
+    </div>
+    <div class="command">
+      <div class="command-header"><h3>Windows PowerShell</h3><button type="button" data-copy="windows">Copy</button></div>
+      <code id="windows">irm https://replclient.github.io/uselinusware/start.ps1 | iex</code>
+    </div>
+    <p class="note">Press Ctrl+C to stop. On macOS and Linux, Kitty shows the image; other terminals use ASCII. PowerShell uses ASCII.</p>
+    <footer><a href="https://linusware.org">linusware.org</a><a href="https://discord.gg/qAtPj2my3e">Discord</a><a href="https://github.com/replclient/uselinusware">GitHub</a></footer>
+  </main>
+  <script>
+    document.querySelectorAll('[data-copy]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const command = document.getElementById(button.dataset.copy);
+        try {
+          await navigator.clipboard.writeText(command.textContent);
+          button.textContent = 'Copied';
+          setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(command);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          button.textContent = 'Selected';
+          setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
