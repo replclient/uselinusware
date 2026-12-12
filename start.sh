@@ -1,11 +1,12 @@
 #!/bin/sh
-# Run with curl -fsSL https://replclient.github.io/uselinusware/start.sh | sh
 set -eu
 base='https://replclient.github.io/uselinusware'
 if [ ! -t 1 ]; then echo 'Run this in an interactive terminal.' >&2; exit 1; fi
 tmp=$(mktemp -d) || exit 1
-cleanup() { printf '\033[0m\033[?25h\033[?1049l'; rm -rf "$tmp"; }
-trap cleanup EXIT HUP INT TERM
+cleanup() { printf '\033_Ga=d,d=a,q=2\033\\\033[0m\033[?7h\033[?25h\033[?1049l'; rm -rf "$tmp"; }
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
 if [ -n "${KITTY_WINDOW_ID:-}" ]; then
   curl -fsSL "$base/kitty.txt" -o "$tmp/frames"
   mode=kitty
@@ -13,20 +14,51 @@ else
   curl -fsSL "$base/frames.txt" -o "$tmp/frames"
   mode=ascii
 fi
-printf '\033[?1049h\033[?25l\033[2J'
-awk -v mode="$mode" '
+printf '\033[?1049h\033[?25l\033[?7l\033[2J'
+awk -v mode="$mode" -v baseid="$$" '
 BEGIN { esc=sprintf("%c",27); n=1 }
 mode=="kitty" { f[NR]=$0; n=NR; next }
 $0=="@@FRAME@@" { n++; next }
 { f[n]=f[n] $0 "\n" }
+function size(   cmd,dim,a) {
+ cmd="stty size < /dev/tty 2>/dev/null"; if ((cmd | getline dim)>0) {split(dim,a," "); rows=a[1]; cols=a[2]} close(cmd)
+ if(rows<1)rows=24; if(cols<1)cols=80
+ if(rows!=lastrows || cols!=lastcols) {printf "%s[2J",esc;lastrows=rows;lastcols=cols}
+}
+function transmit(data,id,  len,pos,first,chunk,more) {
+ len=length(data); pos=1; first=1
+ while(pos<=len) {chunk=substr(data,pos,4096); pos+=4096; more=(pos<=len?1:0)
+  if(first) {printf "%s_Ga=t,f=100,t=d,q=2,i=%d,m=%d;%s%s\\",esc,id,more,chunk,esc;first=0}
+  else printf "%s_Gm=%d;%s%s\\",esc,more,chunk,esc
+ }
+}
+# Keep color escapes while cropping to the available terminal columns.
+function clip(line,start,width,  j,k,ch,seq,col,out) {
+ col=0;out=""
+ for(j=1;j<=length(line);j++) {ch=substr(line,j,1)
+  if(ch==esc) {seq=ch;j++;while(j<=length(line)){ch=substr(line,j,1);seq=seq ch;if(ch=="m")break;j++} out=out seq;continue}
+  col++;if(col>start && col<=start+width)out=out ch
+ }
+ return out esc "[0m"
+}
 END {
- while (1) for (i=1;i<=n;i++) {
-  printf "%s[H",esc
+ if(mode=="kitty") for(i=1;i<=n;i++)transmit(f[i],baseid*100+i)
+ fflush()
+ while(1) for(i=1;i<=n;i++) {
+  size()
   if(mode=="kitty") {
-   printf "%s_Ga=d,d=A,q=2%s\\",esc,esc
-   len=length(f[i]); pos=1; first=1
-   while(pos<=len) { chunk=substr(f[i],pos,4096); pos+=4096; more=(pos<=len?1:0); if(first) {printf "%s_Ga=T,f=100,t=d,q=2,c=45,r=22,m=%d;%s%s\\",esc,more,chunk,esc;first=0} else printf "%s_Gm=%d;%s%s\\",esc,more,chunk,esc }
-  } else printf "%s",f[i]
+   h=rows<22?rows:22; w=int(h*45/22); if(w>cols){w=cols;h=int(w*22/45);if(h<1)h=1}
+   x=int((cols-w)/2)+1;y=int((rows-h)/2)+1
+   printf "%s[%d;%dH%s_Ga=p,i=%d,p=1,c=%d,r=%d,C=1,q=2%s\\",esc,y,x,esc,baseid*100+i,w,h,esc
+   if(prev)printf "%s_Ga=d,d=i,i=%d,p=1,q=2%s\\",esc,prev,esc
+   prev=baseid*100+i
+  } else {
+   count=split(f[i],line,"\n"); height=34; width=70
+   shownh=(rows<height?rows:height); shownw=(cols<width?cols:width)
+   sy=int((height-shownh)/2); sx=int((width-shownw)/2)
+   y=int((rows-shownh)/2)+1;x=int((cols-shownw)/2)+1
+   for(j=1;j<=shownh;j++)printf "%s[%d;%dH%s",esc,y+j-1,x,clip(line[sy+j],sx,shownw)
+  }
   fflush(); system("sleep 0.065")
  }
 }' "$tmp/frames"
