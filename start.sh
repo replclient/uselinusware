@@ -23,7 +23,8 @@ $0=="@@FRAME@@" { n++; next }
 function size(   cmd,dim,a) {
  cmd="stty size < /dev/tty 2>/dev/null"; if ((cmd | getline dim)>0) {split(dim,a," "); rows=a[1]; cols=a[2]} close(cmd)
  if(rows<1)rows=24; if(cols<1)cols=80
- if(rows!=lastrows || cols!=lastcols) {printf "%s[2J",esc;lastrows=rows;lastcols=cols}
+ changed=(rows!=lastrows || cols!=lastcols)
+ if(changed) {printf "%s[2J",esc;lastrows=rows;lastcols=cols}
 }
 function transmit(data,id,  len,pos,first,chunk,more) {
  len=length(data); pos=1; first=1
@@ -46,10 +47,9 @@ function link(row,url,  text,x) {
  printf "%s[%d;%dH%s]8;;%s%s\\%s%s]8;;%s\\",esc,row,x,esc,url,esc,text,esc,esc
 }
 END {
- if(mode=="kitty") for(i=1;i<=n;i++)transmit(f[i],baseid*100+i)
- fflush()
  while(1) for(i=1;i<=n;i++) {
   size()
+  if(mode=="kitty" && changed) {for(k=1;k<=n;k++)transmit(f[k],baseid*100+k); prev=0}
   available=rows-2; if(available<0)available=0
   if(mode=="kitty") {
    h=available<22?available:22; w=int(h*45/22); if(w>cols){w=cols;h=int(w*22/45)}
